@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software Engineering Playground</title>
+  <meta name="description" content="Broken vs fixed, side by side in NestJS, .NET and React: input validation, error handling, idempotency, event loop, memory, streams and networking.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-name">Software Engineering Playground</span>
+      <span class="brand-sub"></span>
+    </a>
+    <nav class="links">
+      <div class="lang-switch" role="group" aria-label="Language"></div>
+      <a href="https://github.com/BerkanJs/Software-Engineering-Playground" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-toggle" type="button" aria-label="Toggle dark mode">Dark</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <nav class="case-nav" aria-label="Cases"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <dialog id="code-modal" class="code-modal"></dialog>
+
+  <noscript><p class="noscript">This playground needs JavaScript.</p></noscript>
+
+  <!-- Markdown (theory) + syntax highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-nginx.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-docker.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+
+  <!-- Theory (generated from content/theory by tools/build-theory.mjs) -->
+  <script src="assets/theory/theory-01.js"></script>
+  <script src="assets/theory/theory-02.js"></script>
+  <script src="assets/theory/theory-03.js"></script>
+  <script src="assets/theory/theory-04.js"></script>
+  <script src="assets/theory/theory-05.js"></script>
+  <script src="assets/theory/theory-06.js"></script>
+  <script src="assets/theory/theory-07.js"></script>
+  <script src="assets/theory/theory-08.js"></script>
+  <script src="assets/theory/theory-09.js"></script>
+  <script src="assets/theory/theory-10.js"></script>
+  <script src="assets/theory/theory-11.js"></script>
+  <script src="assets/theory/theory-12.js"></script>
+  <script src="assets/theory/theory-13.js"></script>
+  <script src="assets/theory/theory-14.js"></script>
+  <script src="assets/theory/theory-15.js"></script>
+  <script src="assets/theory/theory-16.js"></script>
+  <script src="assets/theory/theory-17.js"></script>
+
+  <!-- Cases: one file per case, each registers itself on window.PLAYGROUND_CASES -->
+  <script src="assets/cases/case-01.js"></script>
+  <script src="assets/cases/case-02.js"></script>
+  <script src="assets/cases/case-03.js"></script>
+  <script src="assets/cases/case-04.js"></script>
+  <script src="assets/cases/case-05.js"></script>
+  <script src="assets/cases/case-06.js"></script>
+  <script src="assets/cases/case-07.js"></script>
+  <script src="assets/cases/case-08.js"></script>
+  <script src="assets/cases/case-09.js"></script>
+  <script src="assets/cases/case-10.js"></script>
+  <script src="assets/cases/case-11.js"></script>
+  <script src="assets/cases/case-12.js"></script>
+  <script src="assets/cases/case-13.js"></script>
+  <script src="assets/cases/case-14.js"></script>
+  <script src="assets/cases/case-15.js"></script>
+  <script src="assets/cases/case-16.js"></script>
+  <script src="assets/cases/case-17.js"></script>
+
+  <!-- Per-topic "if you skip this" notes and terminal output -->
+  <script src="assets/extras/extras-01.js"></script>
+  <script src="assets/extras/extras-02.js"></script>
+  <script src="assets/extras/extras-03.js"></script>
+  <script src="assets/extras/extras-04.js"></script>
+  <script src="assets/extras/extras-05.js"></script>
+  <script src="assets/extras/extras-06.js"></script>
+  <script src="assets/extras/extras-07.js"></script>
+  <script src="assets/extras/extras-08.js"></script>
+  <script src="assets/extras/extras-09.js"></script>
+  <script src="assets/extras/extras-10.js"></script>
+  <script src="assets/extras/extras-11.js"></script>
+  <script src="assets/extras/extras-12.js"></script>
+  <script src="assets/extras/extras-13.js"></script>
+  <script src="assets/extras/extras-14.js"></script>
+  <script src="assets/extras/extras-15.js"></script>
+  <script src="assets/extras/extras-16.js"></script>
+  <script src="assets/extras/extras-17.js"></script>
+
+  <!-- Animated flows: one engine, one data file per case -->
+  <script src="assets/flows/flows-01.js"></script>
+  <script src="assets/flows/flows-02.js"></script>
+  <script src="assets/flows/flows-03.js"></script>
+  <script src="assets/flows/flows-04.js"></script>
+  <script src="assets/flows/flows-05.js"></script>
+  <script src="assets/flows/flows-06.js"></script>
+  <script src="assets/flows/flows-07.js"></script>
+  <script src="assets/flows/flows-08.js"></script>
+  <script src="assets/flows/flows-09.js"></script>
+  <script src="assets/flows/flows-10.js"></script>
+  <script src="assets/flows/flows-11.js"></script>
+  <script src="assets/flows/flows-12.js"></script>
+  <script src="assets/flows/flows-13.js"></script>
+  <script src="assets/flows/flows-14.js"></script>
+  <script src="assets/flows/flows-15.js"></script>
+  <script src="assets/flows/flows-16.js"></script>
+  <script src="assets/flows/flows-17.js"></script>
+  <!-- FIELD-FLOWS -->
+  <script src="assets/flows/flows-F01.js"></script>
+  <script src="assets/flows/flows-F03.js"></script>
+  <script src="assets/flow.js"></script>
+
+  <!-- Field notes: real incidents from work. One file per note (data + extras); theory as theory-FNN.js -->
+  <!-- FIELD-NOTES -->
+  <script src="assets/theory/theory-F01.js"></script>
+  <script src="assets/theory/theory-F02.js"></script>
+  <script src="assets/theory/theory-F03.js"></script>
+  <script src="assets/theory/theory-F04.js"></script>
+  <script src="assets/theory/theory-F05.js"></script>
+  <script src="assets/theory/theory-F06.js"></script>
+  <script src="assets/theory/theory-F07.js"></script>
+  <script src="assets/theory/theory-F08.js"></script>
+  <script src="assets/theory/theory-F09.js"></script>
+  <script src="assets/theory/theory-F10.js"></script>
+  <script src="assets/theory/theory-F11.js"></script>
+  <script src="assets/theory/theory-F12.js"></script>
+  <script src="assets/theory/theory-F13.js"></script>
+  <script src="assets/theory/theory-F14.js"></script>
+  <script src="assets/theory/theory-F15.js"></script>
+  <script src="assets/theory/theory-F16.js"></script>
+  <script src="assets/field/field-F01.js"></script>
+  <script src="assets/field/field-F02.js"></script>
+  <script src="assets/field/field-F03.js"></script>
+  <script src="assets/field/field-F04.js"></script>
+  <script src="assets/field/field-F05.js"></script>
+  <script src="assets/field/field-F06.js"></script>
+  <script src="assets/field/field-F07.js"></script>
+  <script src="assets/field/field-F08.js"></script>
+  <script src="assets/field/field-F09.js"></script>
+  <script src="assets/field/field-F10.js"></script>
+  <script src="assets/field/field-F11.js"></script>
+  <script src="assets/field/field-F12.js"></script>
+  <script src="assets/field/field-F13.js"></script>
+  <script src="assets/field/field-F14.js"></script>
+  <script src="assets/field/field-F15.js"></script>
+  <script src="assets/field/field-F16.js"></script>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
