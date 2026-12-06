@@ -1,40 +1,142 @@
+<div align="center">
+
 # Software Engineering Playground
 
-**Broken vs fixed, side by side.** The same bug and the same fix, written in NestJS, .NET and React,
-with the results of hitting both versions with the same hostile inputs.
+**The same bug and the same fix, side by side in NestJS, .NET and React,<br>with what actually happens when hostile input hits each version.**
 
-**Live:** _link coming soon_
+<br>
 
-This is my engineering notebook in a form you can browse. Each topic starts with the theory, then shows
-a naive implementation next to a defended one and what actually happens to each: status codes, what
-ended up in the database, response sizes, memory, latency. Some of it is planned study, some of it is
-problems I ran into at work and wrote up the week they happened.
+<a href="#"><img alt="Open the playground" src="https://img.shields.io/badge/Open_the_playground-live_demo-3b5bdb?style=for-the-badge"></a>
 
-It is a static site: no build step, no server, no install. Open `index.html` and it works.
+<br><br>
 
-## What you'll find on each page
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat-square&logo=nestjs&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET_10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![React](https://img.shields.io/badge/React_/_Next.js-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-512BD4?style=flat-square&logo=csharp&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
+![nginx](https://img.shields.io/badge/nginx-009639?style=flat-square&logo=nginx&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-- **Theory**: the concept in plain language, with the terms you'd use in a design review.
-- **Playground**: one tab per topic. Broken and fixed code side by side, switchable between
-  NestJS, .NET and React. Any block opens full screen.
-- **Run scenarios**: a results table, one row per input, showing how each version behaved.
-- **If you skip this**: what goes wrong in production, and the log lines you'd see.
-- **Animated flows**: step-by-step diagrams for the topics where timing is the whole story
-  (races, retries, backpressure, stampedes). You can play them or go one step at a time.
-- **English / Türkçe**: every page is available in both. English is the default.
+<br>
+
+| **17** | **16** | **110** | **73** | **3** |
+|:---:|:---:|:---:|:---:|:---:|
+| case studies | field notes from production | topics, each broken vs fixed | animated diagrams | stacks per topic |
+
+<br>
+
+<img src="docs/overview.png" alt="Case 03: Idempotency, Consistency & Invariants" width="100%">
+
+</div>
+
+<br>
+
+## Why this exists
+
+Most bugs that take a system down are not exotic. A retry charges a card twice. A missing limit returns
+18 MB. A cache expires under load and 500 requests hit the database at once. A tenant id is read from
+a header the client controls.
+
+This repository is where I take those failure modes apart. For each one I write the **theory**, a
+**naive implementation**, a **defended implementation** in three stacks, and the **results** of sending
+both the same scenarios. Some topics come from planned study; the **field notes** come from real
+incidents I worked on, written up the week they happened.
+
+It is also a plain static site: no framework, no build step, no server. Open `index.html` and it works.
+
+<br>
+
+## What a topic looks like
+
+```mermaid
+flowchart LR
+    A["Theory<br/><sub>the concept and its name<br/>in the literature</sub>"] --> B["Broken code<br/><sub>the version that<br/>ships by accident</sub>"]
+    B --> C["Fixed code<br/><sub>NestJS · .NET · React</sub>"]
+    C --> D["Run scenarios<br/><sub>same inputs,<br/>both versions</sub>"]
+    D --> E["Results<br/><sub>status, stored data,<br/>size, memory, latency</sub>"]
+    E --> F["If you skip this<br/><sub>what production<br/>logs would show</sub>"]
+
+    style B fill:#3b1715,stroke:#f97066,color:#fff
+    style C fill:#0f2519,stroke:#47cd89,color:#fff
+```
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Broken and fixed, side by side**<br>
+<sub>Switch between NestJS, .NET and React. Every block opens full screen.</sub>
+
+<img src="docs/broken-vs-fixed.png" alt="Broken vs fixed code for an idempotent order endpoint">
+
+</td>
+<td width="50%" valign="top">
+
+**Measured results, not claims**<br>
+<sub>One row per scenario. Case 01 is a recorded run against real endpoints.</sub>
+
+<img src="docs/results.png" alt="Results table: the broken version stores wrong types, the fixed one returns 400">
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+
+**Animated sequence diagrams for the problems where timing is the whole story**<br>
+<sub>Races, retries, backpressure, stampedes. Play them or step through one arrow at a time.</sub>
+
+<img src="docs/flow.png" alt="Cache stampede: 500 requests time out against the database; with single-flight one query serves all 500" width="85%">
+
+</div>
+
+<br>
+
+## Coverage
+
+```mermaid
+pie showData
+    title Robust Engineering: topics by area
+    "Correctness & data integrity (01-03, 14)" : 17
+    "Runtime & performance (04-09)" : 21
+    "Resilience & operations (10-13)" : 17
+    "Security (15-17)" : 15
+```
+
+```mermaid
+pie showData
+    title Code examples per stack (cases + field notes)
+    "NestJS" : 96
+    "React / Next.js" : 78
+    ".NET" : 70
+    "nginx, Docker, SQL" : 11
+```
+
+<br>
 
 ## Tracks
 
-| Track | Status |
-|---|---|
-| **Robust Engineering**: defensive code, failure handling, performance, security | Complete, 17 cases |
-| **Field notes**: real incidents from my work | Ongoing, 16 notes |
-| **AWS** | Planned |
-| **System Design** | Planned |
-| **Database Engineering** | Planned |
-| **Test Engineering** | Planned |
+```mermaid
+timeline
+    title Learning tracks
+    Robust Engineering : 17 cases : complete
+    Field notes : 16 notes from production : ongoing
+    AWS : planned
+    System Design : planned
+    Database Engineering : planned
+    Test Engineering : planned
+```
+
+<br>
 
 ## Robust Engineering
+
+<details open>
+<summary><b>17 cases</b>: from input validation to supply-chain security</summary>
+<br>
 
 | # | Case | Topics |
 |---|---|---|
@@ -56,13 +158,17 @@ It is a static site: no build step, no server, no install. Open `index.html` and
 | 16 | **Application Security** | SQL/NoSQL/shell injection · XSS & CSP · BOLA (tenant isolation) · mass assignment · SSRF |
 | 17 | **Supply Chain & Threat Modeling** | lockfiles & npm ci · audits & update bots · fewer dependencies & SRI · install scripts, CI pinning & dependency confusion · STRIDE |
 
+</details>
+
 ## Field notes
 
-The cases are planned study. **Field notes** come from my work: each one is a real problem I hit,
-written up the week it happened. They use the same format (theory, then broken vs fixed code and
-results) but only in the stacks the incident actually involved: NestJS, React/Next.js, nginx,
-PostgreSQL, Docker/CI. Notes on related problems from different weeks are merged into one. Each note
-is titled with the name the problem goes by in the literature, not by the symptom I saw.
+Real problems from my work, written up the week they happened. Same format as the cases, but only in
+the stacks the incident actually involved, and titled with the name the problem has in the literature
+rather than the symptom. Company and project names are removed.
+
+<details>
+<summary><b>16 notes</b>: race conditions, caching, access control, migrations, proxies</summary>
+<br>
 
 | # | Field note | Weeks | What happened |
 |---|---|---|---|
@@ -83,72 +189,73 @@ is titled with the name the problem goes by in the literature, not by the sympto
 | F15 | **CDN & HTTP Caching (Cache-Control)** | 35 | caching headers per route before adding a CDN |
 | F16 | **API Robustness Checklist** | 34 + 35 | all of the above, ordered the way you write code |
 
-## How the results are produced
+</details>
+
+## Selected findings
+
+From the recorded run in Case 01 (real HTTP requests to a `/broken` and a `/fixed` endpoint):
+
+| Scenario | What happened |
+|---|---|
+| NestJS DTO without a `ValidationPipe` | `title: 123` and `authorId: "admin"` were **stored as sent** |
+| .NET with `JsonStringEnumConverter` | wrong JSON types rejected by default, but `publishState: 99` **still accepted** |
+| `GET /posts?limit=1000000` on 50,000 rows | **18.5 MB** from both backends; the bounded version answers in **89 bytes** |
+| 10,000 levels of nested JSON (150 KB) | a recursive walker **crashes Node** with `RangeError`; .NET refuses it before the handler (`MaxDepth = 64`) |
+| `(await res.text()).slice(0, 64 KB)` on a 100 MB upstream | **+308 MB RSS** in Node, **+404 MB** in .NET; a streaming read that cancels early: ~0 |
+
+<details>
+<summary><b>How the results are produced</b></summary>
+<br>
 
 Nothing runs in your browser. **Run scenarios** shows results that were written in advance:
 
-- **Case 01, NestJS and .NET:** a **recorded run**. Each scenario was sent as a real HTTP request
-  to a `/broken` and a `/fixed` endpoint. The page shows the recorded status codes, sizes, timings
-  and memory changes. Cells marked _from code_ were not sent.
+- **Case 01, NestJS and .NET:** a **recorded run**. Each scenario was sent as a real HTTP request to a
+  `/broken` and a `/fixed` endpoint, and the page shows the recorded status codes, sizes, timings and
+  memory changes. Cells marked _from code_ were not sent.
 - **Everything else:** **expected outcomes**, based on the code shown and the documented behaviour of
   each framework. Figures marked `≈` are estimates from the stated parameters.
 
-### What the recorded run in Case 01 showed
-
-- A NestJS DTO without a `ValidationPipe` validates nothing: `title: 123` and `authorId: "admin"` were stored as sent.
-- .NET rejects wrong JSON types by default, but `JsonStringEnumConverter` still accepts `publishState: 99`.
-- `?limit=1000000` returned **18.5 MB** from both backends. The bounded version answers in under 120 bytes.
-- 10,000 levels of nested JSON (150 KB) crash a recursive walker in Node with a `RangeError`. .NET refuses it before the handler runs (`MaxDepth = 64`).
-- `(await res.text()).slice(0, 64 KB)` on a 100 MB upstream response cost **+308 MB RSS** in Node and **+404 MB** in .NET. A streaming read that cancels early cost almost nothing.
+</details>
 
 ## Running it locally
 
 ```bash
 git clone https://github.com/BerkanJs/Software-Engineering-Playground.git
 cd Software-Engineering-Playground
-# open index.html in a browser, or serve the folder:
-npx serve .
+npx serve .        # or just open index.html
 ```
 
-The only tooling is for writing content. Node is needed only to rebuild the theory files, and Python
-only to update the field-note script tags.
-
-## Project structure
+<details>
+<summary><b>Project structure and adding content</b></summary>
+<br>
 
 ```
 index.html                 page shell
 assets/style.css           styles (light + dark)
 assets/app.js              rendering, tabs, EN/TR switch, Run button
 assets/cases/case-NN.js    one file per case: code snippets and results
-assets/extras/extras-NN.js "if you skip this" notes and log lines shown on Run
-assets/flow.js             animated diagrams: one shell + sequence / timeline / chart renderers
-assets/flows/flows-NN.js   the data for each case's animated diagrams
-assets/field/field-FNN.js  one file per field note: code, results and logs together
-content/theory/{en,tr}/    theory in Markdown, one file per case (NN.md) and field note (FNN.md)
-assets/theory/             generated from content/theory by tools/build-theory.mjs
-tools/                     content scripts (theory build, field-note script tags)
+assets/extras/extras-NN.js "if you skip this" notes and log lines
+assets/flow.js             animated diagrams: sequence / timeline / chart renderers
+assets/flows/flows-NN.js   diagram data per case
+assets/field/field-FNN.js  one file per field note
+content/theory/{en,tr}/    theory in Markdown (NN.md, FNN.md)
+assets/theory/             generated by tools/build-theory.mjs
+tools/                     content scripts
 ```
 
-Texts are `{ en, tr }` objects. Code comments are written as `// English ||| Türkçe`, so each
-code block is stored once and its comments follow the selected language.
+Texts are `{ en, tr }` objects. Code comments are written as `// English ||| Türkçe`, so each code
+block is stored once and its comments follow the selected language.
 
-## Adding content
+**New case:** add `assets/cases/case-NN.js` (shape of `case-01.js`), optional extras and flows files,
+`content/theory/{en,tr}/NN.md`, run `node tools/build-theory.mjs`, and add the `<script>` tags to `index.html`.
 
-**A new case**
-1. Create `assets/cases/case-NN.js`, copying the shape of `case-01.js`.
-2. Add the extras and flows files if the case needs them (`assets/extras/`, `assets/flows/`).
-3. Write `content/theory/en/NN.md` and `content/theory/tr/NN.md`, then run `node tools/build-theory.mjs`.
-4. Add the `<script>` tags to `index.html`.
+**New field note:** add `assets/field/field-FNN.js` (`kind: 'field'`, `weeks`, only the stacks involved)
+and `content/theory/{en,tr}/FNN.md`, then run `node tools/build-theory.mjs` and `python tools/sync-field-tags.py`.
 
-**A new field note**
-1. Create `assets/field/field-FNN.js` with `kind: 'field'`, the `weeks` it covers, and only the stacks involved.
-2. Write `content/theory/{en,tr}/FNN.md`.
-3. Run `node tools/build-theory.mjs` and `python tools/sync-field-tags.py`.
+</details>
 
-## Deploying
+<br>
 
-It's a static folder, so any static host works:
-
-- **Vercel / Netlify:** import the repository, set the framework preset to *Other*, leave the build
-  command empty and the output directory as the root. Every push to `main` deploys.
-- **GitHub Pages:** Settings → Pages → Deploy from a branch → `main` / `(root)`.
+<div align="center">
+<sub>Available in English and Turkish · light and dark theme · no build, no tracking</sub>
+</div>
