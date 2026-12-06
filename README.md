@@ -6,7 +6,8 @@
 
 <br>
 
-<a href="#"><img alt="Open the playground" src="https://img.shields.io/badge/Open_the_playground-live_demo-3b5bdb?style=for-the-badge"></a>
+<a href="https://softwareengineeringplayground.netlify.app/"><img alt="Open the playground" src="https://img.shields.io/badge/Open_the_playground-live_demo-3b5bdb?style=for-the-badge"></a>
+<br><sub><a href="https://softwareengineeringplayground.netlify.app/">softwareengineeringplayground.netlify.app</a></sub>
 
 <br><br>
 
