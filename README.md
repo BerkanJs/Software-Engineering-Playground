@@ -127,7 +127,7 @@ timeline
     Field notes : 16 notes from production : ongoing
     AWS : planned
     System Design : planned
-    Database Engineering : day 1 of 10 : in progress
+    Database Engineering : day 2 of 10 : in progress
     Test Engineering : planned
 ```
 
@@ -170,6 +170,7 @@ when you pick one.
 | Day | Topic | Compared across databases |
 |---|---|---|
 | 01 | **How a Database Works Inside** | MVCC · cleanup and bloat · index cost · large values · WAL · replication · backups and PITR |
+| 02 | **Why Is a Query Slow?** | the planner · EXPLAIN · read routes · joins · statistics · finding the query worth fixing |
 
 ## Field notes
 
