@@ -127,7 +127,7 @@ timeline
     Field notes : 16 notes from production : ongoing
     AWS : planned
     System Design : planned
-    Database Engineering : planned
+    Database Engineering : day 1 of 10 : in progress
     Test Engineering : planned
 ```
 
@@ -160,6 +160,16 @@ timeline
 | 17 | **Supply Chain & Threat Modeling** | lockfiles & npm ci · audits & update bots · fewer dependencies & SRI · install scripts, CI pinning & dependency confusion · STRIDE |
 
 </details>
+
+## Database Engineering
+
+PostgreSQL from the inside, one day at a time, and every day the same questions answered for
+**MySQL, SQL Server, MongoDB and DynamoDB**: where each one puts the same cost, and what that means
+when you pick one.
+
+| Day | Topic | Compared across databases |
+|---|---|---|
+| 01 | **How a Database Works Inside** | MVCC · cleanup and bloat · index cost · large values · WAL · replication · backups and PITR |
 
 ## Field notes
 

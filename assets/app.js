@@ -27,6 +27,11 @@
       fieldSub: 'Real incidents from my work, one note per problem',
       fieldEyebrow: 'FIELD NOTE {id} · {weeks}',
       weeks: 'week', weeksPl: 'weeks',
+      casesSub: 'Broken vs fixed in NestJS, .NET and React',
+      dbTitle: 'Database Engineering',
+      dbSub: 'PostgreSQL in depth, compared with MySQL, SQL Server, MongoDB and DynamoDB',
+      dbEyebrow: 'DATABASE ENGINEERING · DAY {n}',
+      menu: 'Topics', closeMenu: 'Close',
       theory: 'Theory',
       playground: 'Playground',
       toPlayground: 'Go to the playground →',
@@ -73,6 +78,11 @@
       fieldSub: 'İşte gerçekten yaşadığım olaylar, her probleme bir not',
       fieldEyebrow: 'SAHA NOTU {id} · {weeks}',
       weeks: 'hafta', weeksPl: 'hafta',
+      casesSub: 'NestJS, .NET ve React’te hatalı ve düzeltilmiş kod',
+      dbTitle: 'Database Engineering',
+      dbSub: 'PostgreSQL derinlemesine; MySQL, SQL Server, MongoDB ve DynamoDB ile karşılaştırmalı',
+      dbEyebrow: 'DATABASE ENGINEERING · GÜN {n}',
+      menu: 'Konular', closeMenu: 'Kapat',
       theory: 'Teori',
       playground: 'Playground',
       toPlayground: 'Playground’a geç →',
@@ -251,18 +261,47 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
 
   // ---------------------------------------------------------------- sidebar
+  // Groups collapse; a group's state is remembered per viewer. With no saved state,
+  // only the group holding the current page is open.
+  let navOpen = {};
+  try { navOpen = JSON.parse(localStorage.getItem('rep-nav')) || {}; } catch { /* ignore */ }
   function renderNav() {
     const nav = $('.case-nav');
-    nav.replaceChildren();
+    nav.replaceChildren(el('div', { class: 'drawer-head' }, [
+      el('strong', { text: t().menu }),
+      el('button', { class: 'drawer-close', type: 'button', text: t().closeMenu, onclick: () => setDrawer(false) }),
+    ]));
     const groups = [
-      { title: t().cases, items: CASES.filter((c) => c.kind !== 'field') },
-      { title: t().fieldNotes, sub: t().fieldSub, items: CASES.filter((c) => c.kind === 'field') },
+      { id: 'robust', title: t().cases, sub: t().casesSub, items: CASES.filter((c) => !c.kind) },
+      { id: 'db', title: t().dbTitle, sub: t().dbSub, items: CASES.filter((c) => c.kind === 'db') },
+      { id: 'field', title: t().fieldNotes, sub: t().fieldSub, items: CASES.filter((c) => c.kind === 'field') },
     ];
     for (const g of groups) {
       if (!g.items.length) continue;
-      nav.append(el('h2', { text: g.title }));
-      if (g.sub) nav.append(el('p', { class: 'nav-sub', text: g.sub }));
-      for (const c of g.items) nav.append(navLink(c));
+      const current = g.items.some((c) => c.id === state.caseId);
+      const open = g.id in navOpen ? navOpen[g.id] : current;
+      const bodyId = `nav-${g.id}`;
+      nav.append(el('section', { class: `nav-group${open ? ' open' : ''}${current ? ' current' : ''}` }, [
+        el('button', {
+          class: 'nav-group-head',
+          type: 'button',
+          'aria-expanded': String(open),
+          'aria-controls': bodyId,
+          onclick: () => {
+            navOpen[g.id] = !open;
+            try { localStorage.setItem('rep-nav', JSON.stringify(navOpen)); } catch { /* ignore */ }
+            renderNav();
+          },
+        }, [
+          el('span', { class: 'nav-group-title', text: g.title }),
+          el('span', { class: 'nav-count', text: String(g.items.length) }),
+          el('span', { class: 'chev', 'aria-hidden': 'true' }),
+        ]),
+        el('div', { class: 'nav-group-body', id: bodyId, hidden: !open }, [
+          g.sub ? el('p', { class: 'nav-sub', text: g.sub }) : null,
+          ...g.items.map(navLink),
+        ]),
+      ]));
     }
   }
   function navLink(c) {
@@ -270,14 +309,26 @@
       class: 'case-link',
       href: `#${c.id}`,
       'aria-current': state.caseId === c.id ? 'page' : null,
-      onclick: (e) => { e.preventDefault(); go(c.id, THEORY[c.id] || !c.topics.length ? 'theory' : c.topics[0].id); },
-    }, [el('span', { class: 'num', text: c.id }), el('span', { text: L(c.title) })]);
+      onclick: (e) => { e.preventDefault(); setDrawer(false); go(c.id, THEORY[c.id] || !c.topics.length ? 'theory' : c.topics[0].id); },
+    }, [el('span', { class: 'num', text: c.num || c.id }), el('span', { text: L(c.title) })]);
   }
+
+  // Mobile: the sidebar is a drawer opened from the top bar.
+  function setDrawer(open) {
+    document.body.classList.toggle('nav-open', open);
+    $('.nav-toggle').setAttribute('aria-expanded', String(open));
+    $('.nav-backdrop').hidden = !open;
+    if (open) $('.case-nav .case-link[aria-current="page"]')?.scrollIntoView({ block: 'center' });
+  }
+  $('.nav-toggle').addEventListener('click', () => setDrawer(!document.body.classList.contains('nav-open')));
+  $('.nav-backdrop').addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) setDrawer(false); });
 
   // ---------------------------------------------------------------- main
   function render() {
     document.documentElement.lang = state.lang;
     $('.brand-sub').textContent = t().tagline;
+    $('.nav-toggle').textContent = t().menu;
     renderLangSwitch();
     renderNav();
 
@@ -288,6 +339,7 @@
     if (THEORY[c.id]) tabs.push({ id: 'theory', label: t().theory });
     const eyebrow = c.kind === 'field'
       ? t().fieldEyebrow.replace('{id}', c.id).replace('{weeks}', `${c.weeks.length > 1 ? t().weeksPl : t().weeks} ${c.weeks.join(' + ')}`).toUpperCase()
+      : c.kind === 'db' ? t().dbEyebrow.replace('{n}', c.num)
       : `CASE ${c.id}`;
     c.topics.forEach((tp, i) => tabs.push({ id: tp.id, label: L(tp.title), idx: String(i + 1).padStart(2, '0') }));
 

@@ -92,9 +92,29 @@ button { font: inherit; }
   border-right: 1px solid var(--border); padding: 20px 12px; position: sticky; top: 59px;
   align-self: start; height: calc(100vh - 59px); overflow-y: auto;
 }
-.case-nav h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 8px 8px; }
-.case-nav h2 ~ h2 { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
-.nav-sub { font-size: 12px; color: var(--muted); margin: -4px 8px 8px; line-height: 1.4; }
+.drawer-head { display: none; }
+.nav-group + .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.nav-group-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer; text-align: left;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.nav-group-head:hover { background: var(--surface-2); color: var(--text); }
+.nav-group.current .nav-group-head { color: var(--text); }
+.nav-group-title { flex: 1; min-width: 0; }
+.nav-count { font: 600 11px var(--mono); letter-spacing: 0; color: var(--muted); }
+.chev {
+  width: 7px; height: 7px; flex: none; margin: 0 3px 3px 2px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.15s ease;
+}
+.nav-group.open .chev { transform: rotate(45deg); margin-bottom: 5px; }
+.nav-group-body { padding: 2px 0 4px; }
+.nav-sub { font-size: 12px; color: var(--muted); margin: 0 8px 6px; line-height: 1.4; }
+.nav-toggle {
+  display: none; flex: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
 .case-link {
   display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 8px; border-radius: 8px;
   color: var(--text); text-decoration: none; font-size: 14px;
@@ -313,20 +333,44 @@ main { padding: 28px 36px 80px; min-width: 0; outline: none; }
 }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
+  .nav-toggle { display: inline-flex; }
   .case-nav {
-    position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border);
-    display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px;
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; height: auto; align-self: stretch;
+    width: min(320px, 86vw); padding: 0 12px 24px; background: var(--surface);
+    border-right: 1px solid var(--border); overflow-y: auto; overscroll-behavior: contain;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
   }
-  .case-nav h2, .nav-sub { display: none; }
-  .case-link { width: auto; white-space: nowrap; }
+  body.nav-open .case-nav {
+    transform: none; visibility: visible; box-shadow: 0 0 40px rgb(0 0 0 / 0.25);
+    transition: transform 0.2s ease;
+  }
+  body.nav-open { overflow: hidden; }
+  .nav-backdrop { position: fixed; inset: 0; z-index: 35; background: rgb(0 0 0 / 0.55); }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 1; background: var(--surface);
+    padding: 14px 8px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--border);
+  }
+  .drawer-close {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer;
+  }
+  .case-link { padding: 10px 8px; }
   main { padding: 20px 16px 64px; }
-  .topbar { padding: 10px 16px; }
+  .topbar { padding: 10px 16px; gap: 10px; }
+  .brand { flex: 1; }
   .brand-sub { display: none; }
   .case-head h1 { font-size: 24px; }
-  .links { gap: 12px; }
+  .links { gap: 10px; }
   .links a { display: none; }
   .brand-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
 }
+@media (max-width: 420px) {
+  .brand-name { font-size: 13px; }
+  .lang-switch button { padding: 5px 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .case-nav, .chev { transition: none !important; } }
 @media (max-width: 640px) {
   .rtable, .rtable thead, .rtable tbody, .rtable tr, .rtable th, .rtable td { display: block; width: 100%; }
   .rtable thead { display: none; }

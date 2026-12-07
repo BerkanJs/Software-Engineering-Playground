@@ -28,6 +28,7 @@
 </head>
 <body>
   <header class="topbar">
+    <button class="nav-toggle" type="button" aria-controls="case-nav" aria-expanded="false">Topics</button>
     <a class="brand" href="./">
       <span class="brand-name">Software Engineering Playground</span>
       <span class="brand-sub"></span>
@@ -40,7 +41,8 @@
   </header>
 
   <div class="layout">
-    <nav class="case-nav" aria-label="Cases"></nav>
+    <nav class="case-nav" id="case-nav" aria-label="Topics"></nav>
+    <div class="nav-backdrop" hidden></div>
     <main id="main" tabindex="-1"></main>
   </div>
 
@@ -175,6 +177,11 @@
   <script src="assets/field/field-F14.js"></script>
   <script src="assets/field/field-F15.js"></script>
   <script src="assets/field/field-F16.js"></script>
+
+  <!-- Database Engineering: one file per day (data), theory as theory-DNN.js -->
+  <!-- DB-DAYS -->
+  <script src="assets/theory/theory-D01.js"></script>
+  <script src="assets/db/db-D01.js"></script>
 
   <script src="assets/app.js"></script>
 </body>
