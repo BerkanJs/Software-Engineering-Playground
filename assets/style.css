@@ -471,3 +471,49 @@ main { padding: 28px 36px 80px; min-width: 0; outline: none; }
 .flow-pane.idle { opacity: 0.5; }
 .flow-svg.seq .fs-step.on:not(.current) { opacity: 0.4; }
 .flow-pane.done .flow-svg.seq .fs-step.on { opacity: 1; }
+
+/* Board flows (database days): boxes of cells, a moving read frame, counters. */
+.fs-group-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.3; transition: fill 0.3s, stroke 0.3s; }
+.fs-group-box.fs-good { fill: var(--good-bg); stroke: var(--good); }
+.fs-group-box.fs-bad { fill: var(--bad-bg); stroke: var(--bad); }
+.fs-group-box.fs-crash { fill: var(--crash-bg); stroke: var(--crash); }
+.fs-group-label { font: 600 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.fs-group-state { font: 500 12.5px var(--mono); fill: var(--muted); }
+.fs-group-state.good { fill: var(--good); }
+.fs-group-state.bad { fill: var(--bad); }
+.fs-group-state.crash { fill: var(--crash); font-weight: 700; }
+.fs-cell { transition: opacity 0.35s; }
+.fs-cell rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.2; transition: fill 0.3s, stroke 0.3s; }
+.fs-cell text { font: 12px var(--mono); fill: var(--text); text-anchor: middle; }
+.fs-cell .fs-strike { stroke: var(--muted); stroke-width: 1.3; opacity: 0; }
+.fs-cell.seen rect { fill: color-mix(in srgb, var(--muted) 24%, var(--surface)); stroke: var(--muted); }
+.fs-cell.seen text { fill: var(--muted); }
+.fs-cell.good rect { fill: var(--good-bg); stroke: var(--good); stroke-width: 1.8; }
+.fs-cell.good text { fill: var(--good); font-weight: 700; }
+.fs-cell.bad rect { fill: var(--bad-bg); stroke: var(--bad); }
+.fs-cell.bad text { fill: var(--bad); }
+.fs-cell.crash rect { fill: var(--crash-bg); stroke: var(--crash); stroke-width: 1.8; }
+.fs-cell.crash text { fill: var(--crash); font-weight: 700; }
+.fs-cell.new rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.8; }
+.fs-cell.new text { fill: var(--accent); font-weight: 700; }
+.fs-cell.lock rect { fill: var(--bad-bg); stroke: var(--bad); stroke-width: 2.4; }
+.fs-cell.lock text { fill: var(--bad); font-weight: 700; }
+.fs-cell.dead rect { fill: transparent; stroke: var(--muted); stroke-dasharray: 3 3; }
+.fs-cell.dead text { fill: var(--muted); }
+.fs-cell.dead .fs-strike { opacity: 1; }
+.fs-cell.free rect { fill: transparent; stroke: var(--border); stroke-dasharray: 4 3; }
+.fs-cell.free text { fill: var(--muted); }
+.fs-cell.gone { opacity: 0.12; }
+.fs-cursor { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0; transition: transform 0.16s ease, opacity 0.2s; }
+.fs-cursor.on { opacity: 1; }
+.fs-link { fill: none; stroke: var(--muted); stroke-width: 1.7; }
+.fs-link-g.faint .fs-link { stroke: var(--border); stroke-width: 1.5; }
+.fs-link-g.fs-good .fs-link { stroke: var(--good); }
+.fs-link-g.fs-bad .fs-link { stroke: var(--bad); }
+.fs-link-g.fs-crash .fs-link { stroke: var(--crash); }
+.fs-link-label { font: 11.5px var(--mono); fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--code-bg); stroke-width: 4px; stroke-linejoin: round; }
+.fs-link-g.fs-good .fs-link-label { fill: var(--good); }
+.fs-link-g.fs-bad .fs-link-label { fill: var(--bad); }
+.fs-counters { font: 13px var(--mono); fill: var(--muted); }
+.fs-cval { font-weight: 700; fill: var(--text); }
+@media (prefers-reduced-motion: reduce) { .fs-cell, .fs-cursor, .fs-cell rect { transition: none; } }

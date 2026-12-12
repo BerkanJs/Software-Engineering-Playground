@@ -15,7 +15,8 @@
  *     lost: true stops the arrow halfway with a ✗ (a response that never arrives, a cancelled request).
  *   All texts are plain strings or { en, tr }.
  *
- * Other drawing types: set `type: 'timeline'` or `type: 'chart'` on a flow (see buildTimeline / buildChart).
+ * Other drawing types: set `type: 'timeline'`, `type: 'chart'` or `type: 'board'` on a flow
+ * (see buildTimeline / buildChart / buildBoard; board = rows, pages and indexes for the database days).
  *
  * Usage: in theory markdown <div data-flow="stampede"></div>; in a topic tab it shows up when flowId === topic id. */
 (function () {
@@ -217,11 +218,12 @@
         svgEl('text', { class: 'fs-lane-label', x: LABEL_W - 10, y: TOP + i * LANE_H + LANE_H / 2 + 4 }, L(l.label)),
       );
     });
-    for (const t of spec.ticks || flow.ticks || [0, end / 2, end]) {
+    for (const tk of spec.ticks || flow.ticks || [0, end / 2, end]) {
+      const t = typeof tk === 'object' ? tk.at : tk;   // a tick can be { at, label } for clock times, days…
       const x = xOf(t);
       root.append(
         svgEl('line', { class: 'fs-grid', x1: x, y1: TOP - 4, x2: x, y2: plotBottom }),
-        svgEl('text', { class: 'fs-tick', x: clamp(x, LABEL_W + 20, W - 30), y: TOP - 10 }, fmt(t)),
+        svgEl('text', { class: 'fs-tick', x: clamp(x, LABEL_W + 20, W - 30), y: TOP - 10 }, typeof tk === 'object' ? L(tk.label) : fmt(t)),
       );
     }
 
@@ -358,7 +360,271 @@
     };
   }
 
-  const RENDERERS = { sequence: buildSequence, timeline: buildTimeline, chart: buildChart };
+  /**
+   * Board: boxes full of small cells (table pages and their rows, an index, the log, a plan tree) that change
+   * step by step, with a moving frame that shows what the database is reading right now. Made for database days.
+   *   flow: { type: 'board',
+   *           groups: [{ id, label, row?, cols?, cellW?, cells?: [{ id, label, tone? }], state?, tone? }],
+   *           links?: [{ from, to, tone?, label?, faint? }],     arrows between cells or groups, there from the start
+   *           counters?: [{ id, label, value?, unit? }] }         running totals shown above the drawing
+   *     A variant may bring its own groups / links / counters (spec.groups etc.).
+   *     Groups with the same `row` sit side by side (centred); rows are stacked top to bottom.
+   *   step: {
+   *     add?: [{ group, id, label, tone? }],      new cells, put in the group's next free slot
+   *     visit?: [id | { id, tone }],              the frame walks over these cells / groups in order and colours them (default 'seen')
+   *     link?: [{ from, to, tone?, label? }],     arrows drawn in this step
+   *     set?: { id: { label?, tone? } },          change a cell (or a group's tone)
+   *     remove?: [id],                            the cell fades out (left an index, deleted)
+   *     state?: { groupId: text | { text, tone } },  a short status after the group's name
+   *     counters?: { id: number | text },         numbers count up while the step plays
+   *     note }
+   *   Cell tones: plain, seen, good, bad, crash, new, dead (an old copy, crossed out), free (an empty slot), lock.
+   */
+  function buildBoard(flow, variant, L) {
+    const spec = flow[variant];
+    const groups = spec.groups || flow.groups;
+    const links0 = spec.links || flow.links || [];
+    const counters = spec.counters || flow.counters || [];
+    const CELL_H = 28, GAP = 6, PAD = 8, LABEL_H = 24, ROW_GAP = 44, COL_GAP = 28, CH = 7.3;
+    const TOP = counters.length ? 40 : 8;
+    const lang = document.documentElement.lang || 'en';
+    const CELL_TONES = ['plain', 'seen', 'good', 'bad', 'crash', 'new', 'dead', 'free', 'lock'];
+    const label = (v) => (L(v) ?? '') + '';
+
+    // 1) Walk the steps once to learn how many cells each group will hold and how wide its cells must be.
+    const gById = Object.fromEntries(groups.map((g) => [g.id, g]));
+    const cellGroup = {};
+    const count = {};
+    const longest = {};
+    const stateLongest = {};
+    const fit = (gid, text) => { longest[gid] = Math.max(longest[gid] || 0, label(text).length); };
+    for (const g of groups) {
+      count[g.id] = 0;
+      for (const c of g.cells || []) { cellGroup[c.id] = g.id; count[g.id]++; fit(g.id, c.label); }
+      stateLongest[g.id] = label(g.state?.text ?? g.state).length;
+    }
+    for (const st of spec.steps) {
+      for (const a of st.add || []) {
+        if (!gById[a.group]) throw new Error(`flow: unknown group "${a.group}"`);
+        cellGroup[a.id] = a.group; count[a.group]++; fit(a.group, a.label);
+      }
+      for (const [id, v] of Object.entries(st.set || {})) if (cellGroup[id] && v?.label !== undefined) fit(cellGroup[id], v.label);
+      for (const [gid, v] of Object.entries(st.state || {})) stateLongest[gid] = Math.max(stateLongest[gid] || 0, label(v?.text ?? v).length);
+    }
+
+    // 2) Size every group, then place rows of groups.
+    const box = {};
+    for (const g of groups) {
+      const n = Math.max(1, count[g.id]);
+      const cols = Math.min(g.cols || n, n);
+      const cw = Math.max(g.cellW || 0, Math.round((longest[g.id] || 1) * CH + 16), 34);
+      const rows = Math.ceil(n / cols);
+      const head = estW(label(g.label), 7.6) + (stateLongest[g.id] ? estW('· ', 7) + stateLongest[g.id] * 7.2 : 0) + 2 * PAD;
+      const w = Math.max(cols * cw + (cols - 1) * GAP + 2 * PAD, head);
+      const h = LABEL_H + rows * CELL_H + (rows - 1) * GAP + PAD;
+      box[g.id] = { g, cols, cw, w, h, x: 0, y: 0 };
+    }
+    const rowIds = [...new Set(groups.map((g) => g.row || 0))].sort((a, b) => a - b);
+    const rowW = (r) => groups.filter((g) => (g.row || 0) === r).reduce((s, g, i) => s + box[g.id].w + (i ? COL_GAP : 0), 0);
+    const W = Math.max(420, ...rowIds.map(rowW)) + 12;
+    let y = TOP;
+    for (const r of rowIds) {
+      const inRow = groups.filter((g) => (g.row || 0) === r);
+      let x = (W - rowW(r)) / 2;
+      for (const g of inRow) { box[g.id].x = x; box[g.id].y = y; x += box[g.id].w + COL_GAP; }
+      y += Math.max(...inRow.map((g) => box[g.id].h)) + ROW_GAP;
+    }
+    const H = y - ROW_GAP + 34; // room under the last row for arcs drawn below a box
+
+    // 3) Every cell (also the ones added later) gets a fixed slot, so nothing moves around while playing.
+    const pos = {};
+    const used = {};
+    const place = (gid, id) => {
+      const b = box[gid];
+      const k = (used[gid] = (used[gid] || 0) + 1) - 1;
+      const col = k % b.cols, row = Math.floor(k / b.cols);
+      pos[id] = { x: b.x + PAD + col * (b.cw + GAP), y: b.y + LABEL_H + row * (CELL_H + GAP), w: b.cw, h: CELL_H };
+    };
+    for (const g of groups) for (const c of g.cells || []) place(g.id, c.id);
+    for (const st of spec.steps) for (const a of st.add || []) place(a.group, a.id);
+    const rectOf = (id) => pos[id] || (box[id] && { x: box[id].x, y: box[id].y, w: box[id].w, h: box[id].h });
+
+    const root = svgEl('svg', { class: 'flow-svg board', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': groups.map((g) => label(g.label)).join(' · ') });
+    root.style.maxWidth = `${Math.round(W * 1.15)}px`; // small boards: don't blow the text up
+    const id = `flow${++uid}`;
+    const defs = svgEl('defs');
+    for (const tone of TONES) {
+      const m = svgEl('marker', { id: `${id}-${tone}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+      m.append(svgEl('path', { d: 'M0,0 L10,5 L0,10 z', class: `fs-fill-${tone}` }));
+      defs.append(m);
+    }
+
+    let cells = {}, groupEls = {}, stateEls = {}, counterEls = {}, values = {}, layerLinks, layerCells, cursor;
+
+    const setCell = (cid, v) => {
+      const c = cells[cid];
+      if (c) {
+        if (v.label !== undefined) c.text.textContent = label(v.label);
+        if (v.tone !== undefined) c.g.setAttribute('class', `fs-cell ${CELL_TONES.includes(v.tone) ? v.tone : 'plain'}`);
+      } else if (groupEls[cid] && v.tone !== undefined) {
+        groupEls[cid].setAttribute('class', `fs-group-box fs-${v.tone}`);
+      }
+    };
+    const makeCell = (c, appear) => {
+      const p = pos[c.id];
+      const g = svgEl('g', { class: 'fs-cell plain' });
+      g.append(
+        svgEl('rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: 5 }),
+        svgEl('line', { class: 'fs-strike', x1: p.x + 4, y1: p.y + p.h - 5, x2: p.x + p.w - 4, y2: p.y + 5 }),
+      );
+      const text = svgEl('text', { x: p.x + p.w / 2, y: p.y + p.h / 2 + 4 });
+      g.append(text);
+      cells[c.id] = { g, text };
+      setCell(c.id, { label: c.label, tone: c.tone || 'plain' });
+      if (appear) {
+        g.style.opacity = '0';
+        layerCells.append(g);
+        requestAnimationFrame(() => { g.style.opacity = ''; });
+      } else layerCells.append(g);
+    };
+    const setState = (gid, v) => {
+      const node = stateEls[gid];
+      if (!node) return;
+      const obj = v && typeof v === 'object' && 'text' in v ? v : { text: v };
+      const text = label(obj.text);
+      node.textContent = text ? `· ${text}` : '';
+      node.setAttribute('class', `fs-group-state ${obj.tone || ''}`);
+    };
+    const showCounter = (cid) => {
+      const c = counters.find((k) => k.id === cid);
+      const v = values[cid];
+      counterEls[cid].textContent = (typeof v === 'number' ? v.toLocaleString(lang) : label(v)) + (c.unit ? ` ${label(c.unit)}` : '');
+    };
+
+    function drawLink(lk, animate) {
+      const a = rectOf(lk.from), b = rectOf(lk.to);
+      if (!a || !b) throw new Error(`flow: unknown link end "${lk.from}" → "${lk.to}"`);
+      let d, mx, my;
+      const sameBox = cellGroup[lk.from] && cellGroup[lk.from] === cellGroup[lk.to];
+      if (sameBox && Math.abs(a.y - b.y) < 2) {                      // a chain inside one box: arc below it
+        const x1 = a.x + a.w / 2, x2 = b.x + b.w / 2, bot = Math.max(a.y + a.h, b.y + b.h);
+        d = `M${x1},${bot} Q${(x1 + x2) / 2},${bot + 30} ${x2},${bot + 1}`; mx = (x1 + x2) / 2; my = bot + 36;
+      } else if (b.y >= a.y + a.h - 1 || a.y >= b.y + b.h - 1) {   // different heights: straight line, bottom → top
+        const down = b.y >= a.y + a.h - 1;
+        const x1 = a.x + a.w / 2, y1 = down ? a.y + a.h : a.y;
+        const x2 = b.x + b.w / 2, y2 = down ? b.y - 1 : b.y + b.h + 1;
+        d = `M${x1},${y1} L${x2},${y2}`; mx = (x1 + x2) / 2; my = (y1 + y2) / 2;
+      } else if (b.x >= a.x + a.w - 1 || a.x >= b.x + b.w - 1) {   // side by side: gentle S curve
+        const right = b.x >= a.x + a.w - 1;
+        const x1 = right ? a.x + a.w : a.x, y1 = a.y + a.h / 2;
+        const x2 = right ? b.x - 1 : b.x + b.w + 1, y2 = b.y + b.h / 2;
+        const k = (x2 - x1) / 2;
+        d = `M${x1},${y1} C${x1 + k},${y1} ${x2 - k},${y2} ${x2},${y2}`; mx = (x1 + x2) / 2; my = (y1 + y2) / 2;
+      } else {                                                        // same place (a chain inside one box): arc below
+        const x1 = a.x + a.w / 2, x2 = b.x + b.w / 2, bot = Math.max(a.y + a.h, b.y + b.h);
+        d = `M${x1},${bot} Q${(x1 + x2) / 2},${bot + 30} ${x2},${bot + 1}`; mx = (x1 + x2) / 2; my = bot + 36;
+      }
+      const tone = TONES.includes(lk.tone) ? lk.tone : 'plain';
+      const g = svgEl('g', { class: `fs-link-g fs-${tone}${lk.faint ? ' faint' : ''}` });
+      const path = svgEl('path', { class: 'fs-link', d });
+      g.append(path);
+      if (lk.label) g.append(svgEl('text', { class: 'fs-link-label', x: mx, y: my - 5 }, label(lk.label)));
+      layerLinks.append(g);
+      if (animate && !reduced() && path.getTotalLength) {
+        const len = path.getTotalLength();
+        path.style.strokeDasharray = len;
+        path.style.strokeDashoffset = len;
+        path.getBoundingClientRect();
+        path.style.transition = `stroke-dashoffset ${MOVE_MS}ms ease`;
+        path.style.strokeDashoffset = '0';
+        setTimeout(() => { path.setAttribute('marker-end', `url(#${id}-${tone})`); path.style.strokeDasharray = ''; }, MOVE_MS);
+      } else path.setAttribute('marker-end', `url(#${id}-${tone})`);
+    }
+
+    function reset() {
+      root.replaceChildren(defs);
+      cells = {}; groupEls = {}; stateEls = {}; counterEls = {}; values = {};
+      const labels = [];
+      if (counters.length) {
+        const line = svgEl('text', { class: 'fs-counters', x: 8, y: 24 });
+        counters.forEach((c, i) => {
+          line.append(svgEl('tspan', { dx: i ? 22 : 0 }, `${label(c.label)}: `));
+          counterEls[c.id] = svgEl('tspan', { class: 'fs-cval' });
+          line.append(counterEls[c.id]);
+          values[c.id] = c.value ?? 0;
+          showCounter(c.id);
+        });
+        root.append(line);
+      }
+      for (const g of groups) {
+        const b = box[g.id];
+        groupEls[g.id] = svgEl('rect', { class: `fs-group-box fs-${g.tone || 'plain'}`, x: b.x, y: b.y, width: b.w, height: b.h, rx: 9 });
+        const t = svgEl('text', { class: 'fs-group-label', x: b.x + PAD, y: b.y + 16 }, label(g.label) + ' ');
+        stateEls[g.id] = svgEl('tspan', { class: 'fs-group-state' });
+        t.append(stateEls[g.id]);
+        root.append(groupEls[g.id]);
+        labels.push(t);
+        setState(g.id, g.state || '');
+      }
+      layerCells = svgEl('g');
+      layerLinks = svgEl('g');
+      cursor = svgEl('rect', { class: 'fs-cursor', x: 0, y: 0, width: 10, height: 10, rx: 7 });
+      root.append(layerCells, layerLinks, ...labels, cursor);
+      for (const g of groups) for (const c of g.cells || []) makeCell(c, false);
+      for (const lk of links0) drawLink({ faint: true, ...lk }, false);
+    }
+
+    // Counters move from their old value to the new one as `p` goes 0 → 1.
+    function tweenCounters(targets, from, p) {
+      for (const [cid, v] of Object.entries(targets || {})) {
+        if (!(cid in counterEls)) continue;
+        values[cid] = typeof v === 'number' && typeof from[cid] === 'number' ? Math.round(from[cid] + (v - from[cid]) * p) : (p >= 1 ? v : from[cid]);
+        showCounter(cid);
+      }
+    }
+
+    async function show(i) {
+      const st = spec.steps[i];
+      const ms = reduced() ? 0 : MOVE_MS;
+      const from = { ...values };
+      for (const a of st.add || []) makeCell(a, true);
+      if (st.add?.length && ms) await wait(ms * 0.6);
+      const visits = (st.visit || []).map((v) => (typeof v === 'string' ? { id: v } : v));
+      if (visits.length) {
+        const per = ms ? clamp(3600 / visits.length, 110, 520) : 0;
+        cursor.classList.add('on');
+        for (let k = 0; k < visits.length; k++) {
+          const r = rectOf(visits[k].id);
+          if (!r) throw new Error(`flow: unknown cell "${visits[k].id}"`);
+          cursor.setAttribute('width', r.w + 6);
+          cursor.setAttribute('height', r.h + 6);
+          cursor.style.transform = `translate(${r.x - 3}px, ${r.y - 3}px)`;
+          if (cells[visits[k].id]) setCell(visits[k].id, { tone: visits[k].tone || 'seen' });
+          else if (visits[k].tone) setCell(visits[k].id, { tone: visits[k].tone });
+          tweenCounters(st.counters, from, (k + 1) / visits.length);
+          if (per) await wait(per);
+        }
+        if (!ms) tweenCounters(st.counters, from, 1);
+      } else {
+        cursor.classList.remove('on');
+        if (st.counters && ms) {
+          for (let k = 1; k <= 12; k++) { tweenCounters(st.counters, from, k / 12); await wait(40); }
+        } else tweenCounters(st.counters, from, 1);
+      }
+      for (const lk of st.link || []) drawLink(lk, true);
+      if (st.link?.length && ms) await wait(ms);
+      for (const [cid, v] of Object.entries(st.set || {})) setCell(cid, v);
+      for (const cid of st.remove || []) cells[cid]?.g.classList.add('gone');
+      for (const [gid, v] of Object.entries(st.state || {})) setState(gid, v);
+      tweenCounters(st.counters, from, 1);
+      return { ...st, auto: '' };
+    }
+
+    reset();
+    return { root, count: spec.steps.length, reset, show };
+  }
+
+  const RENDERERS = { sequence: buildSequence, timeline: buildTimeline, chart: buildChart, board: buildBoard };
   const isWide = (flow) => (flow.type || 'sequence') !== 'sequence' || flow.actors.length >= 4;
 
   /**
